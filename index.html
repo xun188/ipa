@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的应用分发中心</title>
+    <style>
+        :root { --primary-color: #007aff; --bg-color: #f5f5f7; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: var(--bg-color); margin: 0; padding: 20px; }
+        
+        /* 顶部标题和搜索框 */
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { margin: 10px 0; color: #333; }
+        .search-box {
+            width: 100%; max-width: 400px; padding: 12px 20px;
+            border: none; border-radius: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            font-size: 16px; margin-top: 10px; outline: none;
+        }
+
+        /* 网格布局 */
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* 卡片样式 */
+        .app-card {
+            background: white; border-radius: 16px; padding: 20px;
+            display: flex; align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); transition: transform 0.2s;
+        }
+        .app-card:hover { transform: translateY(-3px); }
+        
+        .app-icon {
+            width: 64px; height: 64px; border-radius: 14px;
+            background-color: #eee; object-fit: cover; flex-shrink: 0;
+        }
+        
+        .app-info { margin-left: 15px; flex-grow: 1; overflow: hidden; }
+        .app-name { font-weight: bold; font-size: 16px; color: #333; margin-bottom: 4px; }
+        .app-meta { font-size: 12px; color: #888; }
+        
+        .btn-install {
+            background-color: var(--primary-color); color: white;
+            text-decoration: none; padding: 8px 16px; border-radius: 20px;
+            font-size: 14px; font-weight: 600; white-space: nowrap;
+        }
+        .btn-install:active { opacity: 0.7; }
+
+        /* 暂无数据 */
+        .no-result { text-align: center; color: #999; margin-top: 50px; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>内部应用分发</h1>
+        <input type="text" id="searchInput" class="search-box" placeholder="搜索应用名称...">
+    </div>
+
+    <div class="app-grid" id="appGrid">
+        </div>
+    
+    <div class="no-result" id="noResult">没有找到相关应用</div>
+
+    <script>
+        // ==========================================
+        // 配置区域：在这里填写你的20个应用信息
+        // ==========================================
+        // 注意：plistPath 必须填你在 GitHub 上文件的相对路径或绝对 HTTPS 路径
+        
+        const appList = [
+            {
+                name: "Loon",
+                version: "5.3.7",
+                size: "25 MB",
+                icon: "icons/loon.png",   // 图标路径，没有图片可以不管，会显示灰色方块
+                plist: "plists/erp.plist" // 对应的 plist 文件路径
+            },
+            {
+                name: "销售助手 Pro",
+                version: "2.1.0",
+                size: "40 MB",
+                icon: "icons/sales.png",
+                plist: "plists/sales.plist"
+            },
+            {
+                name: "测试包 Alpha",
+                version: "0.0.9",
+                size: "12 MB",
+                icon: "", // 没有图标留空
+                plist: "plists/test.plist"
+            },
+            // ... 在这里继续复制粘贴添加你的第4个、第5个应用...
+        ];
+
+        // ==========================================
+        // 程序逻辑（不用改）
+        // ==========================================
+        
+        const grid = document.getElementById('appGrid');
+        const searchInput = document.getElementById('searchInput');
+        const noResult = document.getElementById('noResult');
+        
+        // 自动获取当前域名前缀，用于拼接完整 plist 链接
+        const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf('/'));
+
+        function renderApps(filterText = '') {
+            grid.innerHTML = '';
+            let count = 0;
+
+            appList.forEach(app => {
+                if (app.name.toLowerCase().includes(filterText.toLowerCase())) {
+                    count++;
+                    
+                    // 构建完整 plist 链接
+                    // 如果 plist 属性已经是 https 开头，则直接用；否则拼接到当前域名后
+                    let fullPlistUrl = app.plist.startsWith('http') ? app.plist : `${baseUrl}/${app.plist}`;
+                    
+                    const card = document.createElement('div');
+                    card.className = 'app-card';
+                    card.innerHTML = `
+                        <img src="${app.icon || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%23ddd%22/></svg>'}" class="app-icon" alt="icon">
+                        <div class="app-info">
+                            <div class="app-name">${app.name}</div>
+                            <div class="app-meta">v${app.version} &bull; ${app.size}</div>
+                        </div>
+                        <a href="itms-services://?action=download-manifest&url=${fullPlistUrl}" class="btn-install">安装</a>
+                    `;
+                    grid.appendChild(card);
+                }
+            });
+
+            noResult.style.display = count === 0 ? 'block' : 'none';
+        }
+
+        // 初始化渲染
+        renderApps();
+
+        // 监听搜索输入
+        searchInput.addEventListener('input', (e) => {
+            renderApps(e.target.value);
+        });
+    </script>
+</body>
+</html>
